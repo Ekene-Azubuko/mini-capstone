@@ -1,0 +1,4 @@
+{$CADDY_SITE_ADDRESS:minicapstone.duckdns.org} {
+  encode zstd gzip
+  reverse_proxy frontend:80
+}

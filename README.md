@@ -63,19 +63,28 @@ docker compose up -d --build
 
 This starts:
 
-- `frontend`: nginx serving the built YOICE dashboard on `http://127.0.0.1:8080`
-- `backend`: FastAPI on `http://127.0.0.1:8000`
+- `caddy`: public HTTPS entrypoint for `https://minicapstone.duckdns.org`
+- `frontend`: nginx serving the built YOICE dashboard on the private Docker network
+- `backend`: FastAPI internally and on local `127.0.0.1:8000`
 - `worker`: Redis-backed adapter-training worker
 - `postgres`: PostgreSQL with data persisted under `./var/postgres`
 - `redis`: Redis with append-only data persisted under `./var/redis`
 
-The frontend calls the backend through `/api`, so deployed browser traffic can stay on one public origin. nginx proxies `/api/*` to the backend container.
+Public browser traffic enters through Caddy on ports `80` and `443`. Caddy
+automatically requests and renews the TLS certificate for
+`minicapstone.duckdns.org`, then reverse-proxies traffic to the frontend nginx
+container. The frontend calls the backend through `/api`, so deployed browser
+traffic stays on one public origin and microphone recording can work over HTTPS.
+The frontend nginx container proxies `/api/*` to the backend container.
+Backend, Postgres, and Redis are bound to `127.0.0.1` on the host for local
+debugging and are not meant to be public internet services.
 
 Useful commands:
 
 ```bash
 docker compose logs -f backend
 docker compose logs -f worker
+docker compose logs -f caddy
 docker compose ps
 docker compose down
 ```
@@ -97,7 +106,24 @@ after the original schema. The Compose healthcheck includes a startup grace
 period, but a real traceback in the backend logs should be fixed before
 restarting the frontend.
 
-For a DigitalOcean Droplet, install Docker and the Compose plugin, clone the repo, create `.env`, set production values such as `FRONTEND_PORT=80`, `POSTGRES_PASSWORD=<strong-password>`, and `CORS_ORIGINS=<your-domain>`, then run `docker compose up -d --build`. Keep `./var/postgres`, `./var/redis`, `./var/storage`, and `./var/models` on persistent disk.
+For a DigitalOcean Droplet, install Docker and the Compose plugin, clone the repo, create `.env`, set production values such as `CADDY_SITE_ADDRESS=minicapstone.duckdns.org`, `POSTGRES_PASSWORD=<strong-password>`, and `CORS_ORIGINS=https://minicapstone.duckdns.org`, then run `docker compose up -d --build`. Keep `./var/postgres`, `./var/redis`, `./var/storage`, `./var/models`, and `./var/caddy` on persistent disk.
+
+Before starting Caddy, make sure the DuckDNS record for
+`minicapstone.duckdns.org` points to the Droplet's public IP and the firewall
+allows inbound `80/tcp` and `443/tcp`:
+
+```bash
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw allow OpenSSH
+sudo ufw status
+```
+
+Then open:
+
+```text
+https://minicapstone.duckdns.org
+```
 
 For DigitalOcean App Platform, use the backend `Dockerfile` for the API and worker components, use `ui/voice-learning-dashboard/Dockerfile` for the frontend component, and prefer managed PostgreSQL and managed Redis. Set `DATABASE_URL`, `REDIS_URL`, `STORAGE_ROOT`, `MODEL_CACHE_DIR`, and `VITE_API_BASE_URL` in the platform environment.
 

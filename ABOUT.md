@@ -42,6 +42,11 @@ The backend uses:
 - Redis for queued adapter-training jobs, with a dedicated Docker Compose worker service
   that can consume those jobs outside the API process
 - NeMo and Torch as the current speech-model stack
+- Caddy as the public HTTPS reverse proxy for `minicapstone.duckdns.org`; Caddy forwards traffic to the frontend nginx container, which forwards `/api` requests to FastAPI
+
+In the Compose setup, Caddy is the intended public entrypoint. Backend,
+Postgres, and Redis host port mappings bind to `127.0.0.1` for local debugging
+instead of exposing those services directly to the internet.
 
 The Compose backend healthcheck calls `/health` from inside the container and
 uses a startup grace period because first boot on a small server can be slow
@@ -52,10 +57,11 @@ though the current migration history starts after the earliest MVP tables were
 first created.
 
 The FastAPI app title now defaults to `YOICE`. The default CORS origins cover
-the Vite development dashboard on port `5173` and the Docker/nginx dashboard on
-port `8080`; production deployments should set `CORS_ORIGINS` to the actual
-domain when the frontend calls the API directly instead of through the nginx
-`/api` proxy.
+the Vite development dashboard on port `5173`, the local Docker/nginx dashboard
+on port `8080`, and the deployed Caddy origin at
+`https://minicapstone.duckdns.org`. Production deployments should set
+`CORS_ORIGINS` to the actual domain when the frontend calls the API directly
+instead of through the nginx `/api` proxy.
 
 Supporting docs:
 
