@@ -18,3 +18,12 @@ from app.models import (  # noqa: F401
 def create_all() -> None:
     """Create all database tables."""
     Base.metadata.create_all(bind=engine)
+
+
+def main() -> None:
+    """CLI entry point used by Docker startup to bootstrap fresh databases."""
+    create_all()
+
+
+if __name__ == "__main__":
+    main()

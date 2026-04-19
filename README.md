@@ -80,6 +80,23 @@ docker compose ps
 docker compose down
 ```
 
+If `frontend` fails with `dependency backend failed to start`, check the backend
+first:
+
+```bash
+docker compose ps
+docker compose logs --tail=200 backend
+```
+
+That message means the backend container did not answer `/health` before Docker
+marked it unhealthy. On small servers the first backend start can be slow because
+the image imports the Python ML stack and runs database setup. The Docker
+entrypoint first bootstraps any missing tables, then runs Alembic migrations.
+This matters on a fresh deployment because this MVP's migration history starts
+after the original schema. The Compose healthcheck includes a startup grace
+period, but a real traceback in the backend logs should be fixed before
+restarting the frontend.
+
 For a DigitalOcean Droplet, install Docker and the Compose plugin, clone the repo, create `.env`, set production values such as `FRONTEND_PORT=80`, `POSTGRES_PASSWORD=<strong-password>`, and `CORS_ORIGINS=<your-domain>`, then run `docker compose up -d --build`. Keep `./var/postgres`, `./var/redis`, `./var/storage`, and `./var/models` on persistent disk.
 
 For DigitalOcean App Platform, use the backend `Dockerfile` for the API and worker components, use `ui/voice-learning-dashboard/Dockerfile` for the frontend component, and prefer managed PostgreSQL and managed Redis. Set `DATABASE_URL`, `REDIS_URL`, `STORAGE_ROOT`, `MODEL_CACHE_DIR`, and `VITE_API_BASE_URL` in the platform environment.

@@ -43,6 +43,14 @@ The backend uses:
   that can consume those jobs outside the API process
 - NeMo and Torch as the current speech-model stack
 
+The Compose backend healthcheck calls `/health` from inside the container and
+uses a startup grace period because first boot on a small server can be slow
+while migrations and Python ML imports complete.
+The Docker entrypoint also bootstraps any missing SQLAlchemy tables before
+running Alembic migrations. This keeps fresh Postgres deployments working even
+though the current migration history starts after the earliest MVP tables were
+first created.
+
 The FastAPI app title now defaults to `YOICE`. The default CORS origins cover
 the Vite development dashboard on port `5173` and the Docker/nginx dashboard on
 port `8080`; production deployments should set `CORS_ORIGINS` to the actual
