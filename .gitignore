@@ -1,0 +1,29 @@
+.DS_Store
+
+# Local environment and Python artifacts
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local app state and generated demo data
+var/
+runs/
+clips/
+
+# Frontend dependencies and build output
+ui/voice-learning-dashboard/node_modules/
+ui/voice-learning-dashboard/dist/
+
+# Local planning and presentation notes
+UI_PLAN.md
+SLIDES.md
+SESSION.md
+FLOW.md
+AGENTS.md
+BUILD_PLAN.md
+ENROLLMENT.md

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Voice Profile Console</title>
+    <link rel="stylesheet" href="/console/assets/styles.css">
+    <script type="module" src="/console/assets/app.js"></script>
+  </head>
+  <body>
+    <main class="console-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Adaptive ASR MVP</p>
+          <h1>Voice Profile Console</h1>
+          <p class="summary">Prompt collection, adapter refresh, and inference proof for one user.</p>
+        </div>
+        <div class="status-stack" aria-live="polite">
+          <span class="pill" id="modePill">Live mode</span>
+          <span class="pill neutral" id="statusPill">No user loaded</span>
+          <span class="pill neutral" id="adapterPill">Adapter unknown</span>
+        </div>
+      </header>
+
+      <section class="control-strip" aria-label="Connection controls">
+        <label>
+          API URL
+          <input id="apiBaseInput" autocomplete="off" spellcheck="false">
+        </label>
+        <label>
+          User ID
+          <input id="userIdInput" autocomplete="off" spellcheck="false" placeholder="UUID">
+        </label>
+        <button id="loadLiveButton" type="button">Load live status</button>
+        <label>
+          Replay run folder
+          <input id="replayInput" type="file" webkitdirectory multiple>
+        </label>
+      </section>
+
+      <section class="session-strip" aria-label="Session controls">
+        <label>
+          Prompt pack
+          <select id="packSelect">
+            <option value="">Auto rotation</option>
+          </select>
+        </label>
+        <label>
+          Prompts
+          <input id="promptCountInput" type="number" min="1" max="20" value="5">
+        </label>
+        <button id="startSessionButton" type="button">Start session</button>
+        <button id="nextBatchButton" type="button">Next batch</button>
+        <span id="sessionMeta" class="muted">No active session</span>
+      </section>
+
+      <section class="console-grid" aria-label="Voice profile console">
+        <section class="panel prompt-panel" aria-labelledby="promptHeading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Prompt Loop</p>
+              <h2 id="promptHeading">Read This Prompt</h2>
+            </div>
+            <span class="pill neutral" id="promptCountPill">0 prompts</span>
+          </div>
+
+          <blockquote id="currentPromptText">Load a live session or replay folder.</blockquote>
+          <p id="promptMeta" class="muted">Prompt metadata will appear here.</p>
+
+          <div class="upload-row">
+            <label>
+              Clip for current prompt
+              <input id="clipInput" type="file" accept="audio/*">
+            </label>
+            <button id="uploadClipButton" type="button">Upload clip</button>
+            <button id="advancePromptButton" type="button">Skip prompt</button>
+          </div>
+
+          <div class="upload-row">
+            <label>
+              Batch clips in prompt order
+              <input id="batchClipInput" type="file" accept="audio/*" multiple>
+            </label>
+            <button id="uploadBatchButton" type="button">Upload batch</button>
+          </div>
+
+          <div id="lastUploadStatus" class="callout neutral">No clip uploaded in this view.</div>
+          <ul id="promptList" class="prompt-list" aria-label="Prompt list"></ul>
+        </section>
+
+        <section class="panel refresh-panel" aria-labelledby="refreshHeading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Refresh Progress</p>
+              <h2 id="refreshHeading">Adapter Threshold</h2>
+            </div>
+            <span class="pill neutral" id="autoEnqueuePill">Auto enqueue unknown</span>
+          </div>
+
+          <div class="meter-row">
+            <div>
+              <span>New accepted clips</span>
+              <strong id="newClipsValue">0 / 0</strong>
+            </div>
+            <div class="meter"><span id="newClipsBar"></span></div>
+          </div>
+          <div class="meter-row">
+            <div>
+              <span>New accepted seconds</span>
+              <strong id="newSecondsValue">0.0 / 0.0</strong>
+            </div>
+            <div class="meter"><span id="newSecondsBar"></span></div>
+          </div>
+          <div class="meter-row">
+            <div>
+              <span>Total accepted clips</span>
+              <strong id="totalClipsValue">0 / 0</strong>
+            </div>
+            <div class="meter"><span id="totalClipsBar"></span></div>
+          </div>
+          <div class="meter-row">
+            <div>
+              <span>Total accepted seconds</span>
+              <strong id="totalSecondsValue">0.0 / 0.0</strong>
+            </div>
+            <div class="meter"><span id="totalSecondsBar"></span></div>
+          </div>
+
+          <dl class="fact-grid">
+            <div>
+              <dt>Status</dt>
+              <dd id="refreshStatus">unknown</dd>
+            </div>
+            <div>
+              <dt>Open job</dt>
+              <dd id="openJobId">none</dd>
+            </div>
+            <div>
+              <dt>Active adapter</dt>
+              <dd id="activeAdapterVersion">none</dd>
+            </div>
+            <div>
+              <dt>Published adapter</dt>
+              <dd id="publishedAdapterVersion">none</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="panel job-panel" aria-labelledby="jobHeading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Worker Job</p>
+              <h2 id="jobHeading">Training Job</h2>
+            </div>
+            <span class="pill neutral" id="jobStatusPill">No job</span>
+          </div>
+
+          <dl class="fact-grid">
+            <div>
+              <dt>Job ID</dt>
+              <dd id="jobId">none</dd>
+            </div>
+            <div>
+              <dt>Job status</dt>
+              <dd id="jobStatus">none</dd>
+            </div>
+            <div>
+              <dt>Retries</dt>
+              <dd id="jobRetries">0 / 0</dd>
+            </div>
+            <div>
+              <dt>Dataset snapshot</dt>
+              <dd id="datasetSnapshot">none</dd>
+            </div>
+            <div>
+              <dt>Train minutes</dt>
+              <dd id="trainMinutes">unknown</dd>
+            </div>
+            <div>
+              <dt>Publish result</dt>
+              <dd id="publishResult">unknown</dd>
+            </div>
+          </dl>
+
+          <div class="button-row">
+            <button id="runJobButton" type="button">Run open job</button>
+            <button id="refreshJobButton" type="button">Refresh job</button>
+          </div>
+          <div id="jobError" class="callout neutral">No job error.</div>
+        </section>
+
+        <section class="panel artifact-panel" aria-labelledby="artifactHeading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Adapter Artifacts</p>
+              <h2 id="artifactHeading">Published Files</h2>
+            </div>
+            <span class="pill neutral" id="artifactKindPill">unknown</span>
+          </div>
+
+          <dl class="artifact-list" id="artifactList"></dl>
+        </section>
+
+        <section class="panel inference-panel" aria-labelledby="inferenceHeading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Inference Proof</p>
+              <h2 id="inferenceHeading">Using Trained Adapter</h2>
+            </div>
+            <span class="pill neutral" id="adapterUsePill">Not checked</span>
+          </div>
+
+          <div class="upload-row">
+            <label>
+              Stored recording ID
+              <input id="recordingIdInput" autocomplete="off" spellcheck="false" placeholder="UUID">
+            </label>
+            <label>
+              Or upload audio
+              <input id="inferenceFileInput" type="file" accept="audio/*">
+            </label>
+            <button id="runInferenceButton" type="button">Run inference</button>
+          </div>
+
+          <dl class="fact-grid">
+            <div>
+              <dt>Acoustic adapter used</dt>
+              <dd id="acousticUsed">unknown</dd>
+            </div>
+            <div>
+              <dt>Phrase/correction layer</dt>
+              <dd id="phraseUsed">unknown</dd>
+            </div>
+            <div>
+              <dt>Fallback used</dt>
+              <dd id="fallbackUsed">unknown</dd>
+            </div>
+            <div>
+              <dt>Adapter version</dt>
+              <dd id="inferenceAdapterVersion">none</dd>
+            </div>
+          </dl>
+
+          <div class="transcript-box">
+            <p class="eyebrow">Transcript</p>
+            <p id="transcriptText">No inference result loaded.</p>
+          </div>
+        </section>
+      </section>
+
+      <section class="timeline-band" aria-labelledby="timelineHeading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Pipeline</p>
+            <h2 id="timelineHeading">End-To-End State</h2>
+          </div>
+          <span id="queueStats" class="muted">Queue stats not loaded</span>
+        </div>
+        <ol id="pipelineTimeline" class="timeline"></ol>
+      </section>
+
+      <section class="event-band" aria-labelledby="eventHeading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Events</p>
+            <h2 id="eventHeading">Console Log</h2>
+          </div>
+          <button id="clearLogButton" type="button">Clear log</button>
+        </div>
+        <ol id="eventLog" class="event-log"></ol>
+      </section>
+    </main>
+  </body>
+</html>
